@@ -151,6 +151,13 @@ class AiParseParams(BaseModel):
             default=None, ge=0, description="Specific parser version. Defaults to the latest."
         ),
     ]
+    scraper_params: Annotated[
+        Optional[ParserScraperParams],
+        Field(
+            default=None,
+            description="Optional ScraperAPI fetch options applied when scraping the target page (e.g. render, country_code). Needed for dynamic or geo-restricted pages.",
+        ),
+    ]
 
 
 class AiParserDeleteParams(BaseModel):

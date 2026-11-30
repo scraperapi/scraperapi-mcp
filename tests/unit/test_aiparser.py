@@ -102,6 +102,44 @@ class TestAiParserDispatch:
         assert query == {"api_key": "test_api_key", "url": "https://example.com/p/2"}
 
     @pytest.mark.asyncio
+    async def test_parse_forwards_scraper_params(self, mocker):
+        # Fetch options for dynamic/geo-restricted pages must reach /parse as
+        # flat, JSON-native query params alongside api_key and url.
+        mock_resp = mocker.Mock()
+        mock_resp.text = '{"result": {}}'
+        mock_get = mocker.patch(
+            "scraperapi_mcp_server.aiparser.aiparser.http.get",
+            new_callable=mocker.AsyncMock,
+            return_value=mock_resp,
+        )
+        from scraperapi_mcp_server.server import mcp
+
+        await mcp.call_tool(
+            "ai_parser_parse_url",
+            {
+                "params": {
+                    "parser_id": "abc",
+                    "url": "https://example.com/p/2",
+                    "scraper_params": {
+                        "render": True,
+                        "country_code": "us",
+                        "device_type": "mobile",
+                    },
+                }
+            },
+        )
+
+        mock_get.assert_awaited_once()
+        query = mock_get.call_args.kwargs["params"]
+        assert query == {
+            "api_key": "test_api_key",
+            "url": "https://example.com/p/2",
+            "render": True,
+            "country_code": "us",
+            "device_type": "mobile",
+        }
+
+    @pytest.mark.asyncio
     async def test_get_uses_version_in_path(self, mocker):
         mock_resp = mocker.Mock()
         mock_resp.text = '{"status": "FINISHED"}'

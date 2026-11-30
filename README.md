@@ -508,8 +508,9 @@ Returns: JSON with the parser's `status` (`GENERATING`/`FINISHED`/`FAILED`), fie
 | `parser_id` | string | The parser id to run | Yes |
 | `url` | string | The URL to scrape and parse | Yes |
 | `version` | integer | Specific parser version (default: latest) | No |
+| `scraper_params` | object | ScraperAPI fetch options applied when scraping the target page: `render`, `country_code`, `premium`, `session_number`, `keep_headers`, `device_type`, `ultra_premium`, `follow_redirect`, `retry_404` — needed for dynamic or geo-restricted pages | No |
 
-Returns: JSON `{"parser": ..., "version": ..., "result": {...}}`. Costs 1 credit per call.
+Returns: JSON `{"parser": ..., "version": ..., "result": {...}}`. Parsing uses standard scraping credits (1 for a plain fetch; more if `scraper_params` enable render/premium/etc.).
 
 </details>
 
