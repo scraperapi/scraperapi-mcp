@@ -14,8 +14,6 @@ from pydantic import Field, field_validator, model_validator
 from scraperapi_mcp_server.execution import run_sde
 from scraperapi_mcp_server.sdes.base import SDE_TOOL_ANNOTATIONS, BaseSdeOutputParams
 
-# Checked in a validator, not as a schema ``pattern``, because the match is
-# case-insensitive and JSON Schema patterns have no portable flag for that.
 _SEARCH_URL_RE = re.compile(
     r"^https?://(?:www\.)?homedepot\.com/(?:s|b)/", re.IGNORECASE
 )

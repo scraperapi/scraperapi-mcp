@@ -1,0 +1,177 @@
+import pytest
+from pydantic import ValidationError
+
+from scraperapi_mcp_server.sdes.ai import BETA_NOTICE, GoogleAiModeParams
+
+AI_MODE_URL = "https://www.google.com/search?q=best+cordless+drill&udm=50"
+
+
+class TestGoogleAiModeParams:
+    def test_query_defaults(self):
+        params = GoogleAiModeParams(query="best cordless drill")
+        assert params.query_params() == {
+            "query": "best cordless drill",
+            "output_format": "json",
+        }
+
+    def test_url_alone_is_enough(self):
+        params = GoogleAiModeParams(url=AI_MODE_URL)
+        assert params.query_params() == {"url": AI_MODE_URL, "output_format": "json"}
+
+    def test_all_fields_use_snake_case_wire_names(self):
+        params = GoogleAiModeParams(
+            query="best cordless drill",
+            tld="co.uk",
+            country_code="gb",
+            uule="w+CAIQICIGTG9uZG9u",
+            hl="en",
+            gl="gb",
+            include_html=True,
+            output_format="csv",
+        )
+        assert params.query_params() == {
+            "query": "best cordless drill",
+            "tld": "co.uk",
+            "country_code": "gb",
+            "uule": "w+CAIQICIGTG9uZG9u",
+            "hl": "en",
+            "gl": "gb",
+            "include_html": "true",
+            "output_format": "csv",
+        }
+
+    def test_include_html_false_serialized_lowercase(self):
+        params = GoogleAiModeParams(query="x", include_html=False)
+        assert params.query_params()["include_html"] == "false"
+
+    def test_requires_query_or_url(self):
+        with pytest.raises(ValidationError, match="Provide either query or url."):
+            GoogleAiModeParams()
+
+    def test_blank_query_does_not_count(self):
+        with pytest.raises(ValidationError, match="Provide either query or url."):
+            GoogleAiModeParams(query="   ")
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            AI_MODE_URL,
+            "https://www.google.com/search?udm=50&q=best+cordless+drill",
+            "https://www.google.com/search?udm=50",
+            "https://www.google.com/search?q=drill&udm=50&hl=en",
+            "https://www.google.com/search?q=drill&udm=50#top",
+            "https://google.com/search?q=drill&udm=50",
+            "http://www.google.co.uk/search?q=drill&udm=50",
+        ],
+    )
+    def test_url_accepts_ai_mode_urls(self, url):
+        assert GoogleAiModeParams(url=url).query_params()["url"] == url
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://www.google.com/search?q=drill",
+            "https://www.google.com/search?q=drill&udm=500",
+            "https://www.google.com/search?q=drill&udm=5",
+            "https://www.google.com/search?q=drill&xudm=50",
+            "https://www.google.com/search?q=drill#udm=50",
+            "https://www.google.com/search/udm=50",
+            "https://www.bing.com/search?q=drill&udm=50",
+            "https://example.com/?next=https://www.google.com/search?udm=50",
+            "www.google.com/search?q=drill&udm=50",
+        ],
+    )
+    def test_url_rejects_other_urls(self, url):
+        with pytest.raises(ValidationError, match="udm=50"):
+            GoogleAiModeParams(url=url)
+
+    @pytest.mark.parametrize("field", ["num", "start", "tbs", "time_period"])
+    def test_unsupported_fields_are_absent_and_rejected(self, field):
+        assert field not in GoogleAiModeParams.model_fields
+        with pytest.raises(ValidationError):
+            GoogleAiModeParams(query="x", **{field: "1"})
+
+
+class TestAiToolDispatch:
+    @pytest.mark.parametrize(
+        "tool_name,arguments,expected_path,expected_timeout",
+        [
+            (
+                "google_ai_mode",
+                {"query": "best cordless drill"},
+                "/structured/google/aimode",
+                190,
+            ),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_tool_routes_to_endpoint_with_timeout(
+        self, mocker, tool_name, arguments, expected_path, expected_timeout
+    ):
+        mock_run = mocker.patch(
+            "scraperapi_mcp_server.sdes.ai.run_sde",
+            new_callable=mocker.AsyncMock,
+            return_value='{"ok": true}',
+        )
+        from scraperapi_mcp_server.server import mcp
+
+        await mcp.call_tool(tool_name, {"params": arguments})
+
+        mock_run.assert_awaited_once()
+        path_arg, params_arg = mock_run.call_args.args
+        assert path_arg == expected_path
+        assert params_arg.query_params() == {**arguments, "output_format": "json"}
+        assert mock_run.call_args.kwargs == {"timeout": expected_timeout}
+
+    @pytest.mark.asyncio
+    async def test_timeout_reaches_http_get(self, mocker):
+        mock_get = mocker.patch(
+            "scraperapi_mcp_server.sdes.base.http.get",
+            new_callable=mocker.AsyncMock,
+            return_value=mocker.Mock(text='{"ok": true}'),
+        )
+        from scraperapi_mcp_server.server import mcp
+
+        await mcp.call_tool("google_ai_mode", {"params": {"query": "x"}})
+
+        assert mock_get.call_args.args[0].endswith("/structured/google/aimode")
+        assert mock_get.call_args.kwargs["timeout"] == 190
+
+    @pytest.mark.asyncio
+    async def test_ai_mode_without_input_is_a_tool_error(self, mocker):
+        mock_run = mocker.patch(
+            "scraperapi_mcp_server.sdes.ai.run_sde",
+            new_callable=mocker.AsyncMock,
+        )
+        from mcp.server.fastmcp.exceptions import ToolError
+        from scraperapi_mcp_server.server import mcp
+
+        with pytest.raises(ToolError, match="Provide either query or url."):
+            await mcp.call_tool("google_ai_mode", {"params": {}})
+
+        mock_run.assert_not_awaited()
+
+
+class TestAiToolListing:
+    def test_beta_notice_wording(self):
+        assert BETA_NOTICE == (
+            "Beta: success rate and response time can vary; retry failed requests."
+        )
+
+    @pytest.mark.parametrize(
+        "tool_name,title",
+        [
+            ("google_ai_mode", "Google AI Mode (Beta)"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_tool_is_listed_as_beta(self, tool_name, title):
+        from scraperapi_mcp_server.server import mcp
+
+        tools = {tool.name: tool for tool in await mcp.list_tools()}
+        tool = tools[tool_name]
+        assert tool.title == title
+        assert tool.description.startswith(BETA_NOTICE)
+        assert tool.annotations.readOnlyHint is True
+        assert "\nWhen to use:\n" in tool.description
+        assert "\nWhen NOT to use:\n" in tool.description
