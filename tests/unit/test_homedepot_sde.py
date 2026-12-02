@@ -3,6 +3,7 @@ from pydantic import ValidationError
 
 from scraperapi_mcp_server.sdes.homedepot import (
     HomedepotProductParams,
+    HomedepotReviewsParams,
     HomedepotSearchParams,
     HomedepotSortBy,
 )
@@ -190,6 +191,91 @@ class TestHomedepotProductParams:
             HomedepotProductParams(item_id="320326855", **{field: "1"})
 
 
+class TestHomedepotReviewsParams:
+    @pytest.mark.parametrize(
+        "arguments",
+        [
+            {"item_id": "320326855"},
+            {"gtin": "045242637720"},
+            {"url": "https://www.homedepot.com/p/320326855"},
+        ],
+    )
+    def test_each_identifier_alone_is_enough(self, arguments):
+        params = HomedepotReviewsParams(**arguments)
+        assert params.query_params() == {**arguments, "output_format": "json"}
+
+    def test_item_id_with_page(self):
+        params = HomedepotReviewsParams(
+            item_id="320326855", page=3, output_format="csv"
+        )
+        assert params.query_params() == {
+            "item_id": "320326855",
+            "page": 3,
+            "output_format": "csv",
+        }
+
+    def test_requires_an_identifier(self):
+        with pytest.raises(
+            ValidationError, match="Provide one of item_id, gtin or url."
+        ):
+            HomedepotReviewsParams()
+
+    def test_page_alone_is_not_an_identifier(self):
+        with pytest.raises(
+            ValidationError, match="Provide one of item_id, gtin or url."
+        ):
+            HomedepotReviewsParams(page=2)
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://www.homedepot.com/p/320326855",
+            "https://homedepot.com/p/320326855",
+            "https://www.homedepot.com/p/reviews/x/320326855/3",
+            "https://homedepot.com/p/reviews/Some-Product-Name/320326855/1",
+            "HTTPS://WWW.HOMEDEPOT.COM/p/reviews/x/320326855/3",
+        ],
+    )
+    def test_url_accepts_product_and_reviews_pages(self, url):
+        assert HomedepotReviewsParams(url=url).query_params()["url"] == url
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://www.homedepot.com/s/cordless%20drill",
+            "https://www.homedepot.com/reviews/x/320326855/3",
+            "https://www.homedepot.ca/p/reviews/x/320326855/3",
+            "https://example.com/p/reviews/x/320326855/3",
+            "homedepot.com/p/320326855",
+        ],
+    )
+    def test_url_rejects_other_pages(self, url):
+        with pytest.raises(ValidationError, match="reviews page"):
+            HomedepotReviewsParams(url=url)
+
+    @pytest.mark.parametrize("page", [0, -1])
+    def test_page_must_be_positive(self, page):
+        with pytest.raises(ValidationError):
+            HomedepotReviewsParams(item_id="320326855", page=page)
+
+    @pytest.mark.parametrize(
+        "field",
+        [
+            "tld",
+            "country_code",
+            "store_id",
+            "customer_zipcode",
+            "sort_by",
+            "max_page",
+            "ratings",
+        ],
+    )
+    def test_unsupported_fields_are_absent_and_rejected(self, field):
+        assert field not in HomedepotReviewsParams.model_fields
+        with pytest.raises(ValidationError):
+            HomedepotReviewsParams(item_id="320326855", **{field: "1"})
+
+
 class TestHomedepotToolDispatch:
     @pytest.mark.parametrize(
         "tool_name,arguments,expected_path",
@@ -203,6 +289,11 @@ class TestHomedepotToolDispatch:
                 "homedepot_product",
                 {"item_id": "320326855"},
                 "/structured/homedepot/product",
+            ),
+            (
+                "homedepot_reviews",
+                {"item_id": "320326855", "page": 2},
+                "/structured/homedepot/reviews",
             ),
         ],
     )
@@ -239,8 +330,9 @@ class TestHomedepotToolDispatch:
 
         mock_run.assert_not_awaited()
 
+    @pytest.mark.parametrize("tool_name", ["homedepot_product", "homedepot_reviews"])
     @pytest.mark.asyncio
-    async def test_product_without_identifier_is_a_tool_error(self, mocker):
+    async def test_call_without_identifier_is_a_tool_error(self, mocker, tool_name):
         mock_run = mocker.patch(
             "scraperapi_mcp_server.sdes.homedepot.run_sde",
             new_callable=mocker.AsyncMock,
@@ -249,7 +341,7 @@ class TestHomedepotToolDispatch:
         from scraperapi_mcp_server.server import mcp
 
         with pytest.raises(ToolError, match="Provide one of item_id, gtin or url."):
-            await mcp.call_tool("homedepot_product", {"params": {}})
+            await mcp.call_tool(tool_name, {"params": {}})
 
         mock_run.assert_not_awaited()
 
@@ -260,6 +352,7 @@ class TestHomedepotToolListing:
         [
             ("homedepot_search", "Home Depot Search"),
             ("homedepot_product", "Home Depot Product"),
+            ("homedepot_reviews", "Home Depot Reviews"),
         ],
     )
     @pytest.mark.asyncio

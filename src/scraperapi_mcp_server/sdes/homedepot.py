@@ -132,6 +132,53 @@ class HomedepotProductParams(BaseSdeOutputParams):
         return self
 
 
+class HomedepotReviewsParams(BaseSdeOutputParams):
+    item_id: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="Home Depot item ID (the number at the end of a product URL, e.g. '320326855').",
+        ),
+    ]
+    gtin: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="Product barcode (UPC, EAN or GTIN), e.g. '045242637720'. Returns the first 10 reviews only.",
+        ),
+    ]
+    url: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="A Home Depot product page URL (https://www.homedepot.com/p/320326855, returns the first 10 reviews) or reviews page URL (https://www.homedepot.com/p/reviews/x/320326855/3, returns that page).",
+        ),
+    ]
+    page: Annotated[
+        Optional[int],
+        Field(
+            default=None,
+            gt=0,
+            description="1-based reviews page number (up to 30 reviews per page). Only applies with item_id. If omitted, the first page is returned.",
+        ),
+    ]
+
+    @field_validator("url")
+    @classmethod
+    def _check_product_url(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not _PRODUCT_URL_RE.match(value):
+            raise ValueError(
+                "Must be a homedepot.com product page (/p/) or reviews page (/p/reviews/) URL."
+            )
+        return value
+
+    @model_validator(mode="after")
+    def _require_identifier(self) -> "HomedepotReviewsParams":
+        if not (self.item_id or self.gtin or self.url):
+            raise ValueError("Provide one of item_id, gtin or url.")
+        return self
+
+
 def register_homedepot_tools(mcp: FastMCP) -> None:
     """Register all Home Depot structured-data tools on the given MCP server."""
 
@@ -206,3 +253,41 @@ def register_homedepot_tools(mcp: FastMCP) -> None:
                 the request fails.
         """
         return await run_sde("/structured/homedepot/product", params)
+
+    @mcp.tool(
+        name="homedepot_reviews",
+        title="Home Depot Reviews",
+        annotations=SDE_TOOL_ANNOTATIONS,
+    )
+    async def homedepot_reviews(params: HomedepotReviewsParams) -> str:
+        """Retrieve parsed customer reviews for a Home Depot (homedepot.com) product.
+
+        Returns structured customer reviews for one Home Depot product,
+        identified by item ID, GTIN or URL. If several identifiers are given,
+        url takes priority, then gtin. To page through all reviews, use item_id
+        with page (up to 30 reviews per page). A gtin or a product page url
+        returns the first 10 reviews only; a reviews page url returns that
+        page. Reviews of related products can appear; each review's item_id
+        shows the product it belongs to.
+
+        When to use:
+        - Sentiment analysis or review mining for a known Home Depot product
+        - Paging through a product's reviews by item ID
+
+        When NOT to use:
+        - You want the product's own details (use 'homedepot_product')
+        - You only have a search term (use 'homedepot_search' to get the item
+          ID first)
+
+        Args:
+            params (HomedepotReviewsParams): one of item_id, gtin or url (at
+                least one is required), plus optional page and output_format.
+
+        Returns:
+            str: JSON (default) or CSV containing the structured reviews.
+
+        Raises:
+            ToolError: If the API key is missing, the rate limit is exceeded, or
+                the request fails.
+        """
+        return await run_sde("/structured/homedepot/reviews", params)
