@@ -137,6 +137,7 @@ class TestCrawlerToolDispatch:
 
         mock_get.assert_awaited_once()
         assert mock_get.call_args.args[0].endswith("/job/abc/status")
+        assert mock_get.call_args.kwargs["params"] == {"api_key": "test_api_key"}
 
     @pytest.mark.asyncio
     async def test_delete_calls_delete_endpoint(self, mocker):
@@ -153,3 +154,19 @@ class TestCrawlerToolDispatch:
 
         mock_delete.assert_awaited_once()
         assert mock_delete.call_args.args[0].endswith("/job/abc")
+        assert mock_delete.call_args.kwargs["params"] == {"api_key": "test_api_key"}
+
+    @pytest.mark.asyncio
+    async def test_job_id_is_url_encoded(self, mocker):
+        mock_resp = mocker.Mock()
+        mock_resp.text = "{}"
+        mock_get = mocker.patch(
+            "scraperapi_mcp_server.crawler.crawler.http.get",
+            new_callable=mocker.AsyncMock,
+            return_value=mock_resp,
+        )
+        from scraperapi_mcp_server.server import mcp
+
+        await mcp.call_tool("crawler_job_status", {"params": {"job_id": "a/b?c"}})
+
+        assert mock_get.call_args.args[0].endswith("/job/a%2Fb%3Fc/status")
