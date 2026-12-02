@@ -160,7 +160,9 @@ def register_aiparser_tools(mcp: FastMCP) -> None:
         path = _parser_path("parse", params.parser_id, params.version)
         query = {"api_key": settings.API_KEY, "url": params.url}
         if params.scraper_params is not None:
-            query.update(params.scraper_params.model_dump(mode="json", exclude_none=True))
+            query.update(
+                params.scraper_params.model_dump(mode="json", exclude_none=True)
+            )
         return await run_request(
             http.get(f"{settings.AIPARSER_URL}{path}", params=query)
         )
@@ -251,4 +253,6 @@ def register_aiparser_tools(mcp: FastMCP) -> None:
             mode="json", exclude_none=True, exclude={"parser_id", "version"}
         )
         body["api_key"] = settings.API_KEY
-        return await run_request(http.patch(f"{settings.AIPARSER_URL}{path}", json=body))
+        return await run_request(
+            http.patch(f"{settings.AIPARSER_URL}{path}", json=body)
+        )

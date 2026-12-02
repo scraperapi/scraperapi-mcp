@@ -14,7 +14,9 @@ class TestCreateParams:
             name="products",
             urls=["https://example.com/p/1"],
             scraper_params={"render": True, "device_type": "mobile"},
-            fields=[{"name": "price", "description": "product price", "type": "number"}],
+            fields=[
+                {"name": "price", "description": "product price", "type": "number"}
+            ],
         )
         body = params.model_dump(mode="json", exclude_none=True)
         assert body["scraper_params"]["render"] is True
