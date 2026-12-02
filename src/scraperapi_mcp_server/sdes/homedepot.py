@@ -16,7 +16,10 @@ from scraperapi_mcp_server.sdes.base import SDE_TOOL_ANNOTATIONS, BaseSdeOutputP
 
 # Checked in a validator, not as a schema ``pattern``, because the match is
 # case-insensitive and JSON Schema patterns have no portable flag for that.
-_SEARCH_URL_RE = re.compile(r"^https?://(?:www\.)?homedepot\.com/(?:s|b)/", re.IGNORECASE)
+_SEARCH_URL_RE = re.compile(
+    r"^https?://(?:www\.)?homedepot\.com/(?:s|b)/", re.IGNORECASE
+)
+_PRODUCT_URL_RE = re.compile(r"^https?://(?:www\.)?homedepot\.com/p/", re.IGNORECASE)
 
 
 class HomedepotSortBy(str, Enum):
@@ -92,6 +95,43 @@ class HomedepotSearchParams(BaseSdeOutputParams):
         return self
 
 
+class HomedepotProductParams(BaseSdeOutputParams):
+    item_id: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="Home Depot item ID (the number at the end of a product URL, e.g. '320326855').",
+        ),
+    ]
+    gtin: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="Product barcode (UPC, EAN or GTIN), e.g. '045242637720'. Must match exactly one product.",
+        ),
+    ]
+    url: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            description="A Home Depot product page URL (e.g. https://www.homedepot.com/p/320326855).",
+        ),
+    ]
+
+    @field_validator("url")
+    @classmethod
+    def _check_product_url(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not _PRODUCT_URL_RE.match(value):
+            raise ValueError("Must be a homedepot.com product page (/p/) URL.")
+        return value
+
+    @model_validator(mode="after")
+    def _require_identifier(self) -> "HomedepotProductParams":
+        if not (self.item_id or self.gtin or self.url):
+            raise ValueError("Provide one of item_id, gtin or url.")
+        return self
+
+
 def register_homedepot_tools(mcp: FastMCP) -> None:
     """Register all Home Depot structured-data tools on the given MCP server."""
 
@@ -131,3 +171,38 @@ def register_homedepot_tools(mcp: FastMCP) -> None:
                 the request fails.
         """
         return await run_sde("/structured/homedepot/search", params)
+
+    @mcp.tool(
+        name="homedepot_product",
+        title="Home Depot Product",
+        annotations=SDE_TOOL_ANNOTATIONS,
+    )
+    async def homedepot_product(params: HomedepotProductParams) -> str:
+        """Retrieve parsed details for a single Home Depot (homedepot.com) product.
+
+        Returns structured product data for one Home Depot listing, identified
+        by item ID, GTIN or product page URL. If several identifiers are given,
+        url takes priority, then gtin. A gtin must match exactly one Home Depot
+        product, otherwise the response is "Product not found."
+
+        When to use:
+        - You have a Home Depot item ID, GTIN or product URL and want the
+          product's full structured details
+        - Product monitoring, catalog enrichment, price/spec extraction
+
+        When NOT to use:
+        - You only have a search term (use 'homedepot_search' first)
+        - You want the product's customer reviews (use 'homedepot_reviews')
+
+        Args:
+            params (HomedepotProductParams): one of item_id, gtin or url (at
+                least one is required), plus optional output_format.
+
+        Returns:
+            str: JSON (default) or CSV containing the structured product data.
+
+        Raises:
+            ToolError: If the API key is missing, the rate limit is exceeded, or
+                the request fails.
+        """
+        return await run_sde("/structured/homedepot/product", params)
