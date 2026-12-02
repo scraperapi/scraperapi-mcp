@@ -1,7 +1,11 @@
 import pytest
 from pydantic import ValidationError
 
-from scraperapi_mcp_server.sdes.ai import BETA_NOTICE, GoogleAiModeParams
+from scraperapi_mcp_server.sdes.ai import (
+    BETA_NOTICE,
+    GoogleAiModeParams,
+    GoogleGeminiParams,
+)
 
 AI_MODE_URL = "https://www.google.com/search?q=best+cordless+drill&udm=50"
 
@@ -92,6 +96,40 @@ class TestGoogleAiModeParams:
             GoogleAiModeParams(query="x", **{field: "1"})
 
 
+class TestGoogleGeminiParams:
+    def test_defaults(self):
+        params = GoogleGeminiParams(query="best cordless drill")
+        assert params.query_params() == {
+            "query": "best cordless drill",
+            "output_format": "json",
+        }
+
+    def test_all_fields(self):
+        params = GoogleGeminiParams(
+            query="best cordless drill", include_html=True, output_format="csv"
+        )
+        assert params.query_params() == {
+            "query": "best cordless drill",
+            "include_html": "true",
+            "output_format": "csv",
+        }
+
+    def test_query_is_required(self):
+        with pytest.raises(ValidationError):
+            GoogleGeminiParams()
+
+    @pytest.mark.parametrize("query", ["", "   "])
+    def test_empty_query_fails(self, query):
+        with pytest.raises(ValidationError):
+            GoogleGeminiParams(query=query)
+
+    @pytest.mark.parametrize("field", ["tld", "country_code", "url", "hl", "gl"])
+    def test_unsupported_fields_are_absent_and_rejected(self, field):
+        assert field not in GoogleGeminiParams.model_fields
+        with pytest.raises(ValidationError):
+            GoogleGeminiParams(query="x", **{field: "us"})
+
+
 class TestAiToolDispatch:
     @pytest.mark.parametrize(
         "tool_name,arguments,expected_path,expected_timeout",
@@ -100,6 +138,12 @@ class TestAiToolDispatch:
                 "google_ai_mode",
                 {"query": "best cordless drill"},
                 "/structured/google/aimode",
+                190,
+            ),
+            (
+                "google_gemini",
+                {"query": "best cordless drill"},
+                "/structured/google/gemini",
                 190,
             ),
         ],
@@ -162,6 +206,7 @@ class TestAiToolListing:
         "tool_name,title",
         [
             ("google_ai_mode", "Google AI Mode (Beta)"),
+            ("google_gemini", "Google Gemini (Beta)"),
         ],
     )
     @pytest.mark.asyncio
@@ -175,3 +220,19 @@ class TestAiToolListing:
         assert tool.annotations.readOnlyHint is True
         assert "\nWhen to use:\n" in tool.description
         assert "\nWhen NOT to use:\n" in tool.description
+
+    @pytest.mark.parametrize(
+        "tool_name,other_tools",
+        [
+            ("google_ai_mode", ["google_search", "google_gemini"]),
+            ("google_gemini", ["google_ai_mode"]),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_description_points_to_related_tools(self, tool_name, other_tools):
+        from scraperapi_mcp_server.server import mcp
+
+        tools = {tool.name: tool for tool in await mcp.list_tools()}
+        for other in other_tools:
+            assert other in tools
+            assert f"'{other}'" in tools[tool_name].description
