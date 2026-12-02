@@ -132,7 +132,7 @@ Returns: the scraped content as a string, or image data for image URLs.
 
 ### SDEs
 
-Structured Data Endpoints (SDEs) return pre-parsed JSON (or CSV) instead of raw HTML. Every SDE tool also accepts `output_format` (`json` by default, or `csv`), `tld`, and `country_code`, shown in each tool's table.
+Structured Data Endpoints (SDEs) return pre-parsed JSON (or CSV) instead of raw HTML. Every SDE tool also accepts `output_format` (`json` by default, or `csv`). Most also accept `tld` and `country_code`. Each tool's table lists the parameters it takes.
 
 #### Google
 
@@ -421,6 +421,127 @@ Every Redfin tool takes a full Redfin URL matching the tool (property, search, o
 | `output_format` | string | `json` (default) or `csv` | No |
 | `tld` | string | Redfin TLD (`com`, `ca`) | No |
 | `country_code` | string | ISO 2-letter country code for geo-targeting | No |
+
+</details>
+
+#### Home Depot
+
+Home Depot tools cover homedepot.com (US).
+
+<details>
+<summary><strong>homedepot_search</strong> — Parsed Home Depot product search results</summary>
+
+📖 [Official docs](https://docs.scraperapi.com/structured-data-endpoints/e-commerce/homedepot/homedepot-search-api)
+
+Provide either `search_term` or `url`. Results are localized to a default Home Depot store; selecting a specific store or ZIP code is not supported. Ranking can change between requests, so use item IDs to deduplicate when paginating.
+
+| Parameter | Type | Description | Required |
+|-----------|------|-------------|----------|
+| `search_term` | string | Keyword to search for (e.g. `milwaukee cordless drill`) | One of `search_term` / `url` |
+| `url` | string | Home Depot search (`https://www.homedepot.com/s/...`) or category browse (`https://www.homedepot.com/b/...`) page URL. When given, `page`, `sort_by` and the price filters are ignored | One of `search_term` / `url` |
+| `page` | integer | 1-based results page number (up to 24 results per page) | No |
+| `sort_by` | string | `best_seller`, `most_popular`, `price_low_to_high`, `price_high_to_low`, or `highest_rating` | No |
+| `min_price` | number | Minimum price in USD | No |
+| `max_price` | number | Maximum price in USD | No |
+| `output_format` | string | `json` (default) or `csv` | No |
+
+</details>
+
+<details>
+<summary><strong>homedepot_product</strong> — Parsed Home Depot product details</summary>
+
+📖 [Official docs](https://docs.scraperapi.com/structured-data-endpoints/e-commerce/homedepot/homedepot-product-api)
+
+Provide one of `item_id`, `gtin` or `url`; if several are given, `url` takes priority, then `gtin`. A `gtin` must match exactly one Home Depot product, otherwise the response is "Product not found."
+
+| Parameter | Type | Description | Required |
+|-----------|------|-------------|----------|
+| `item_id` | string | Home Depot item ID (e.g. `320326855`) | One of `item_id` / `gtin` / `url` |
+| `gtin` | string | Product barcode: UPC, EAN or GTIN (e.g. `045242637720`) | One of `item_id` / `gtin` / `url` |
+| `url` | string | Home Depot product page URL (`https://www.homedepot.com/p/...`) | One of `item_id` / `gtin` / `url` |
+| `output_format` | string | `json` (default) or `csv` | No |
+
+</details>
+
+<details>
+<summary><strong>homedepot_reviews</strong> — Parsed customer reviews for a Home Depot product</summary>
+
+📖 [Official docs](https://docs.scraperapi.com/structured-data-endpoints/e-commerce/homedepot/homedepot-reviews-api)
+
+Provide one of `item_id`, `gtin` or `url`; if several are given, `url` takes priority, then `gtin`. To page through all reviews, use `item_id` with `page`. Reviews of related products can appear; each review's `item_id` shows the product it belongs to.
+
+| Parameter | Type | Description | Required |
+|-----------|------|-------------|----------|
+| `item_id` | string | Home Depot item ID (e.g. `320326855`) | One of `item_id` / `gtin` / `url` |
+| `gtin` | string | Product barcode: UPC, EAN or GTIN (e.g. `045242637720`). Returns the first 10 reviews only | One of `item_id` / `gtin` / `url` |
+| `url` | string | Product page URL (`https://www.homedepot.com/p/...`, returns the first 10 reviews) or reviews page URL (`https://www.homedepot.com/p/reviews/x/<item_id>/<page>`, returns that page) | One of `item_id` / `gtin` / `url` |
+| `page` | integer | 1-based reviews page number (up to 30 reviews per page). Only applies with `item_id` | No |
+| `output_format` | string | `json` (default) or `csv` | No |
+
+</details>
+
+#### AI results (Beta)
+
+These tools return the answer of an AI search product as structured data. Beta: success rate and response time can vary; retry failed requests.
+
+<details>
+<summary><strong>google_ai_mode</strong> — Parsed Google AI Mode answer with cited sources</summary>
+
+📖 [Official docs](https://docs.scraperapi.com/structured-data-endpoints/ai-results/google-ai-mode)
+
+Provide either `query` or `url`. For classic organic results, use `google_search`.
+
+| Parameter | Type | Description | Required |
+|-----------|------|-------------|----------|
+| `query` | string | Question or search query to ask Google AI Mode | One of `query` / `url` |
+| `url` | string | Google AI Mode URL (a Google search URL containing `udm=50`), used as-is | One of `query` / `url` |
+| `hl` | string | Interface/host language code (e.g. `en`, `es`) | No |
+| `gl` | string | Country edition to search (2-letter code) | No |
+| `uule` | string | Google `uule` geolocation string (advanced) | No |
+| `include_html` | boolean | Include the raw page HTML alongside parsed data (default: `false`) | No |
+| `output_format` | string | `json` (default) or `csv` | No |
+| `tld` | string | Google TLD (e.g. `com`, `co.uk`) | No |
+| `country_code` | string | ISO 2-letter country code for geo-targeting | No |
+
+</details>
+
+<details>
+<summary><strong>google_gemini</strong> — Parsed Google Gemini answer with cited sources</summary>
+
+📖 [Official docs](https://docs.scraperapi.com/structured-data-endpoints/ai-results/gemini)
+
+| Parameter | Type | Description | Required |
+|-----------|------|-------------|----------|
+| `query` | string | Prompt to send to Gemini | Yes |
+| `include_html` | boolean | Include the raw page HTML alongside parsed data (default: `false`) | No |
+| `output_format` | string | `json` (default) or `csv` | No |
+
+</details>
+
+<details>
+<summary><strong>chatgpt_search</strong> — Parsed ChatGPT answer</summary>
+
+📖 [Official docs](https://docs.scraperapi.com/structured-data-endpoints/ai-results/chatgpt)
+
+Sources are collected on a best-effort basis. Set `sources` to `true` to require them for a successful response.
+
+| Parameter | Type | Description | Required |
+|-----------|------|-------------|----------|
+| `query` | string | Prompt to send to ChatGPT | Yes |
+| `sources` | boolean | Require cited sources for a successful response. Uses premium proxies and additional techniques, so it costs more credits (default: `false`) | No |
+| `output_format` | string | `json` (default) or `csv` | No |
+
+</details>
+
+<details>
+<summary><strong>perplexity_search</strong> — Parsed Perplexity answer with cited web sources</summary>
+
+📖 [Official docs](https://docs.scraperapi.com/structured-data-endpoints/ai-results/perplexity)
+
+| Parameter | Type | Description | Required |
+|-----------|------|-------------|----------|
+| `query` | string | Prompt to send to Perplexity | Yes |
+| `output_format` | string | `json` (default) or `csv` | No |
 
 </details>
 
