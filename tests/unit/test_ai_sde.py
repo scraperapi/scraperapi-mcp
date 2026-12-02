@@ -3,6 +3,7 @@ from pydantic import ValidationError
 
 from scraperapi_mcp_server.sdes.ai import (
     BETA_NOTICE,
+    ChatgptSearchParams,
     GoogleAiModeParams,
     GoogleGeminiParams,
 )
@@ -130,6 +131,39 @@ class TestGoogleGeminiParams:
             GoogleGeminiParams(query="x", **{field: "us"})
 
 
+class TestChatgptSearchParams:
+    def test_defaults(self):
+        params = ChatgptSearchParams(query="best cordless drill")
+        assert params.query_params() == {
+            "query": "best cordless drill",
+            "output_format": "json",
+        }
+
+    @pytest.mark.parametrize("sources,wire", [(True, "true"), (False, "false")])
+    def test_sources_serialized_lowercase(self, sources, wire):
+        params = ChatgptSearchParams(query="x", sources=sources, output_format="csv")
+        assert params.query_params() == {
+            "query": "x",
+            "sources": wire,
+            "output_format": "csv",
+        }
+
+    def test_query_is_required(self):
+        with pytest.raises(ValidationError):
+            ChatgptSearchParams()
+
+    @pytest.mark.parametrize("query", ["", "   "])
+    def test_empty_query_fails(self, query):
+        with pytest.raises(ValidationError):
+            ChatgptSearchParams(query=query)
+
+    @pytest.mark.parametrize("field", ["tld", "country_code", "url", "include_html"])
+    def test_unsupported_fields_are_absent_and_rejected(self, field):
+        assert field not in ChatgptSearchParams.model_fields
+        with pytest.raises(ValidationError):
+            ChatgptSearchParams(query="x", **{field: "us"})
+
+
 class TestAiToolDispatch:
     @pytest.mark.parametrize(
         "tool_name,arguments,expected_path,expected_timeout",
@@ -144,6 +178,12 @@ class TestAiToolDispatch:
                 "google_gemini",
                 {"query": "best cordless drill"},
                 "/structured/google/gemini",
+                190,
+            ),
+            (
+                "chatgpt_search",
+                {"query": "best cordless drill"},
+                "/structured/chatgpt/search",
                 190,
             ),
         ],
@@ -207,6 +247,7 @@ class TestAiToolListing:
         [
             ("google_ai_mode", "Google AI Mode (Beta)"),
             ("google_gemini", "Google Gemini (Beta)"),
+            ("chatgpt_search", "ChatGPT Search (Beta)"),
         ],
     )
     @pytest.mark.asyncio
@@ -224,8 +265,9 @@ class TestAiToolListing:
     @pytest.mark.parametrize(
         "tool_name,other_tools",
         [
-            ("google_ai_mode", ["google_search", "google_gemini"]),
-            ("google_gemini", ["google_ai_mode"]),
+            ("google_ai_mode", ["google_search", "google_gemini", "chatgpt_search"]),
+            ("google_gemini", ["google_ai_mode", "chatgpt_search"]),
+            ("chatgpt_search", ["google_gemini", "google_ai_mode"]),
         ],
     )
     @pytest.mark.asyncio

@@ -117,6 +117,23 @@ class GoogleGeminiParams(BaseSdeOutputParams):
     ]
 
 
+class ChatgptSearchParams(BaseSdeOutputParams):
+    query: Annotated[
+        str,
+        Field(
+            min_length=1,
+            description="The prompt to send to ChatGPT. Required.",
+        ),
+    ]
+    sources: Annotated[
+        Optional[bool],
+        Field(
+            default=None,
+            description="When true, require cited sources for a successful response. Uses premium proxies and additional techniques, so it costs more credits. Default: false.",
+        ),
+    ]
+
+
 def register_ai_tools(mcp: FastMCP) -> None:
     """Register all AI results structured-data tools on the given MCP server."""
 
@@ -136,6 +153,7 @@ def register_ai_tools(mcp: FastMCP) -> None:
         When NOT to use:
         - Classic organic Google results (use 'google_search')
         - Answers from the Gemini chat app (use 'google_gemini')
+        - Answers from ChatGPT (use 'chatgpt_search')
 
         Args:
             params (GoogleAiModeParams): either query or url (one is required),
@@ -166,6 +184,7 @@ def register_ai_tools(mcp: FastMCP) -> None:
 
         When NOT to use:
         - Google AI Mode answers in Google Search (use 'google_ai_mode')
+        - Answers from ChatGPT (use 'chatgpt_search')
 
         Args:
             params (GoogleGeminiParams): query (required) plus optional
@@ -180,4 +199,35 @@ def register_ai_tools(mcp: FastMCP) -> None:
         """
         return await run_sde(
             "/structured/google/gemini", params, timeout=_TIMEOUT_SECONDS
+        )
+
+    @_beta_tool(mcp, name="chatgpt_search", title="ChatGPT Search")
+    async def chatgpt_search(params: ChatgptSearchParams) -> str:
+        """Ask ChatGPT (chatgpt.com) a question and retrieve its parsed answer.
+
+        Returns ChatGPT's answer as structured data for a prompt. Sources are
+        collected on a best-effort basis; set sources=true to require them for
+        a successful response, which costs more credits.
+
+        When to use:
+        - Seeing what ChatGPT answers for a prompt
+        - Brand visibility or AI search monitoring on ChatGPT
+
+        When NOT to use:
+        - Answers from the Gemini chat app (use 'google_gemini')
+        - Google AI Mode answers in Google Search (use 'google_ai_mode')
+
+        Args:
+            params (ChatgptSearchParams): query (required) plus optional sources
+                and output_format.
+
+        Returns:
+            str: JSON (default) or CSV containing the structured AI answer.
+
+        Raises:
+            ToolError: If the API key is missing, the rate limit is exceeded, or
+                the request fails.
+        """
+        return await run_sde(
+            "/structured/chatgpt/search", params, timeout=_TIMEOUT_SECONDS
         )
