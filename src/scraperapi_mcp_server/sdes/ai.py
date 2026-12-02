@@ -22,6 +22,7 @@ BETA_TITLE_SUFFIX = " (Beta)"
 BETA_NOTICE = "Beta: success rate and response time can vary; retry failed requests."
 
 _TIMEOUT_SECONDS = 190
+_PERPLEXITY_TIMEOUT_SECONDS = 130
 
 _AI_MODE_URL_RE = re.compile(
     r"^https?://(?:www\.)?google\.[^?#]+\?(?:[^#]*&)?udm=50(?:&|#|$)"
@@ -134,6 +135,16 @@ class ChatgptSearchParams(BaseSdeOutputParams):
     ]
 
 
+class PerplexitySearchParams(BaseSdeOutputParams):
+    query: Annotated[
+        str,
+        Field(
+            min_length=1,
+            description="The prompt to send to Perplexity. Required.",
+        ),
+    ]
+
+
 def register_ai_tools(mcp: FastMCP) -> None:
     """Register all AI results structured-data tools on the given MCP server."""
 
@@ -154,6 +165,7 @@ def register_ai_tools(mcp: FastMCP) -> None:
         - Classic organic Google results (use 'google_search')
         - Answers from the Gemini chat app (use 'google_gemini')
         - Answers from ChatGPT (use 'chatgpt_search')
+        - Answers from Perplexity (use 'perplexity_search')
 
         Args:
             params (GoogleAiModeParams): either query or url (one is required),
@@ -185,6 +197,7 @@ def register_ai_tools(mcp: FastMCP) -> None:
         When NOT to use:
         - Google AI Mode answers in Google Search (use 'google_ai_mode')
         - Answers from ChatGPT (use 'chatgpt_search')
+        - Answers from Perplexity (use 'perplexity_search')
 
         Args:
             params (GoogleGeminiParams): query (required) plus optional
@@ -214,6 +227,7 @@ def register_ai_tools(mcp: FastMCP) -> None:
         - Brand visibility or AI search monitoring on ChatGPT
 
         When NOT to use:
+        - Answers from Perplexity (use 'perplexity_search')
         - Answers from the Gemini chat app (use 'google_gemini')
         - Google AI Mode answers in Google Search (use 'google_ai_mode')
 
@@ -230,4 +244,37 @@ def register_ai_tools(mcp: FastMCP) -> None:
         """
         return await run_sde(
             "/structured/chatgpt/search", params, timeout=_TIMEOUT_SECONDS
+        )
+
+    @_beta_tool(mcp, name="perplexity_search", title="Perplexity Search")
+    async def perplexity_search(params: PerplexitySearchParams) -> str:
+        """Ask Perplexity (perplexity.ai) a question and retrieve its parsed answer.
+
+        Returns Perplexity's answer as structured data, with the web sources it
+        cites, for a prompt.
+
+        When to use:
+        - Seeing what Perplexity answers for a prompt, and which sources it cites
+        - Brand visibility or AI search monitoring on Perplexity
+
+        When NOT to use:
+        - Answers from ChatGPT (use 'chatgpt_search')
+        - Answers from the Gemini chat app (use 'google_gemini')
+        - Google AI Mode answers in Google Search (use 'google_ai_mode')
+
+        Args:
+            params (PerplexitySearchParams): query (required) plus optional
+                output_format.
+
+        Returns:
+            str: JSON (default) or CSV containing the structured AI answer.
+
+        Raises:
+            ToolError: If the API key is missing, the rate limit is exceeded, or
+                the request fails.
+        """
+        return await run_sde(
+            "/structured/perplexity/search",
+            params,
+            timeout=_PERPLEXITY_TIMEOUT_SECONDS,
         )

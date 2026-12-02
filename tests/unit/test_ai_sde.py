@@ -6,6 +6,7 @@ from scraperapi_mcp_server.sdes.ai import (
     ChatgptSearchParams,
     GoogleAiModeParams,
     GoogleGeminiParams,
+    PerplexitySearchParams,
 )
 
 AI_MODE_URL = "https://www.google.com/search?q=best+cordless+drill&udm=50"
@@ -164,6 +165,38 @@ class TestChatgptSearchParams:
             ChatgptSearchParams(query="x", **{field: "us"})
 
 
+class TestPerplexitySearchParams:
+    def test_defaults(self):
+        params = PerplexitySearchParams(query="best cordless drill")
+        assert params.query_params() == {
+            "query": "best cordless drill",
+            "output_format": "json",
+        }
+
+    def test_csv_output(self):
+        params = PerplexitySearchParams(query="x", output_format="csv")
+        assert params.query_params() == {"query": "x", "output_format": "csv"}
+
+    def test_only_has_query_and_output_format(self):
+        assert set(PerplexitySearchParams.model_fields) == {"query", "output_format"}
+
+    def test_query_is_required(self):
+        with pytest.raises(ValidationError):
+            PerplexitySearchParams()
+
+    @pytest.mark.parametrize("query", ["", "   "])
+    def test_empty_query_fails(self, query):
+        with pytest.raises(ValidationError):
+            PerplexitySearchParams(query=query)
+
+    @pytest.mark.parametrize(
+        "field", ["tld", "country_code", "url", "sources", "include_html"]
+    )
+    def test_unsupported_fields_are_rejected(self, field):
+        with pytest.raises(ValidationError):
+            PerplexitySearchParams(query="x", **{field: "us"})
+
+
 class TestAiToolDispatch:
     @pytest.mark.parametrize(
         "tool_name,arguments,expected_path,expected_timeout",
@@ -185,6 +218,12 @@ class TestAiToolDispatch:
                 {"query": "best cordless drill"},
                 "/structured/chatgpt/search",
                 190,
+            ),
+            (
+                "perplexity_search",
+                {"query": "best cordless drill"},
+                "/structured/perplexity/search",
+                130,
             ),
         ],
     )
@@ -248,6 +287,7 @@ class TestAiToolListing:
             ("google_ai_mode", "Google AI Mode (Beta)"),
             ("google_gemini", "Google Gemini (Beta)"),
             ("chatgpt_search", "ChatGPT Search (Beta)"),
+            ("perplexity_search", "Perplexity Search (Beta)"),
         ],
     )
     @pytest.mark.asyncio
@@ -265,9 +305,27 @@ class TestAiToolListing:
     @pytest.mark.parametrize(
         "tool_name,other_tools",
         [
-            ("google_ai_mode", ["google_search", "google_gemini", "chatgpt_search"]),
-            ("google_gemini", ["google_ai_mode", "chatgpt_search"]),
-            ("chatgpt_search", ["google_gemini", "google_ai_mode"]),
+            (
+                "google_ai_mode",
+                [
+                    "google_search",
+                    "google_gemini",
+                    "chatgpt_search",
+                    "perplexity_search",
+                ],
+            ),
+            (
+                "google_gemini",
+                ["google_ai_mode", "chatgpt_search", "perplexity_search"],
+            ),
+            (
+                "chatgpt_search",
+                ["perplexity_search", "google_gemini", "google_ai_mode"],
+            ),
+            (
+                "perplexity_search",
+                ["chatgpt_search", "google_gemini", "google_ai_mode"],
+            ),
         ],
     )
     @pytest.mark.asyncio
@@ -278,3 +336,9 @@ class TestAiToolListing:
         for other in other_tools:
             assert other in tools
             assert f"'{other}'" in tools[tool_name].description
+
+    @pytest.mark.asyncio
+    async def test_server_lists_all_tools(self):
+        from scraperapi_mcp_server.server import mcp
+
+        assert len(await mcp.list_tools()) == 35
