@@ -26,11 +26,11 @@ class SdeOutputFormat(str, Enum):
     CSV = "csv"
 
 
-class BaseSdeOutputParams(BaseModel):
-    """The one optional parameter every structured-data endpoint accepts.
+class BaseSdeModel(BaseModel):
+    """Config and query serialization shared by every SDE params model.
 
-    Subclass this directly for endpoints that take no ``tld`` /
-    ``country_code``. Unknown arguments are rejected (``extra="forbid"``).
+    Subclass this directly only for endpoints that return JSON only. Unknown
+    arguments are rejected (``extra="forbid"``).
     """
 
     model_config = ConfigDict(
@@ -39,14 +39,6 @@ class BaseSdeOutputParams(BaseModel):
         extra="forbid",
         populate_by_name=True,
     )
-
-    output_format: Annotated[
-        SdeOutputFormat,
-        Field(
-            default=SdeOutputFormat.JSON,
-            description="Response format for the structured data. 'json' (default) returns a parsed JSON object; 'csv' returns comma-separated rows. No other formats are supported by structured-data endpoints.",
-        ),
-    ]
 
     def query_params(self) -> dict[str, Any]:
         """Serialize the set fields to a query dict for the ScraperAPI request.
@@ -58,6 +50,22 @@ class BaseSdeOutputParams(BaseModel):
         """
         data = self.model_dump(by_alias=True, exclude_none=True)
         return {key: _serialize_value(value) for key, value in data.items()}
+
+
+class BaseSdeOutputParams(BaseSdeModel):
+    """Adds ``output_format`` for endpoints that can also return CSV.
+
+    Subclass this directly for endpoints that take no ``tld`` /
+    ``country_code``.
+    """
+
+    output_format: Annotated[
+        SdeOutputFormat,
+        Field(
+            default=SdeOutputFormat.JSON,
+            description="Response format for the structured data. 'json' (default) returns a parsed JSON object; 'csv' returns comma-separated rows. No other formats are supported by structured-data endpoints.",
+        ),
+    ]
 
 
 class BaseSdeParams(BaseSdeOutputParams):
@@ -93,13 +101,13 @@ def _serialize_value(value: Any) -> Any:
     return value
 
 
-async def fetch_sde(path: str, params: BaseSdeOutputParams) -> str:
+async def fetch_sde(path: str, params: BaseSdeModel) -> str:
     """Call a structured-data endpoint and return the raw response body.
 
     Args:
         path: The endpoint path including the ``/structured`` prefix, e.g.
             ``"/structured/amazon/product"``.
-        params: A populated :class:`BaseSdeOutputParams` subclass instance.
+        params: A populated :class:`BaseSdeModel` subclass instance.
 
     Returns:
         The response body as text — a JSON string by default, or CSV when

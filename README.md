@@ -132,7 +132,7 @@ Returns: the scraped content as a string, or image data for image URLs.
 
 ### SDEs
 
-Structured Data Endpoints (SDEs) return pre-parsed JSON (or CSV) instead of raw HTML. Every SDE tool also accepts `output_format` (`json` by default, or `csv`). Most also accept `tld` and `country_code`. Each tool's table lists the parameters it takes.
+Structured Data Endpoints (SDEs) return pre-parsed JSON (or CSV) instead of raw HTML. Every SDE tool except the Home Depot ones (JSON only) also accepts `output_format` (`json` by default, or `csv`). Most also accept `tld` and `country_code`. Each tool's table lists the parameters it takes.
 
 #### Google
 
@@ -443,7 +443,6 @@ Provide either `search_term` or `url`. Results are localized to a default Home D
 | `sort_by` | string | `best_seller`, `most_popular`, `price_low_to_high`, `price_high_to_low`, or `highest_rating` | No |
 | `min_price` | number | Minimum price in USD | No |
 | `max_price` | number | Maximum price in USD | No |
-| `output_format` | string | `json` (default) or `csv` | No |
 
 </details>
 
@@ -459,7 +458,6 @@ Provide one of `item_id`, `gtin` or `url`; if several are given, `url` takes pri
 | `item_id` | string | Home Depot item ID (e.g. `320326855`) | One of `item_id` / `gtin` / `url` |
 | `gtin` | string | Product barcode: UPC, EAN or GTIN (e.g. `045242637720`) | One of `item_id` / `gtin` / `url` |
 | `url` | string | Home Depot product page URL (`https://www.homedepot.com/p/...`) | One of `item_id` / `gtin` / `url` |
-| `output_format` | string | `json` (default) or `csv` | No |
 
 </details>
 
@@ -476,7 +474,6 @@ Provide one of `item_id`, `gtin` or `url`; if several are given, `url` takes pri
 | `gtin` | string | Product barcode: UPC, EAN or GTIN (e.g. `045242637720`). Returns the first 10 reviews only | One of `item_id` / `gtin` / `url` |
 | `url` | string | Product page URL (`https://www.homedepot.com/p/...`, returns the first 10 reviews) or reviews page URL (`https://www.homedepot.com/p/reviews/x/<item_id>/<page>`, returns that page) | One of `item_id` / `gtin` / `url` |
 | `page` | integer | 1-based reviews page number (up to 30 reviews per page). Only applies with `item_id` | No |
-| `output_format` | string | `json` (default) or `csv` | No |
 
 </details>
 

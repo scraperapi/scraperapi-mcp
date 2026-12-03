@@ -1,7 +1,7 @@
 """Home Depot structured-data endpoint (SDE) tools.
 
 Each tool wraps a ``GET {API_URL}/structured/homedepot/<type>`` endpoint that
-returns pre-parsed Home Depot (homedepot.com) data as JSON (or CSV).
+returns pre-parsed Home Depot (homedepot.com) data as JSON.
 """
 
 import re
@@ -12,7 +12,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import Field, field_validator, model_validator
 
 from scraperapi_mcp_server.execution import run_sde
-from scraperapi_mcp_server.sdes.base import SDE_TOOL_ANNOTATIONS, BaseSdeOutputParams
+from scraperapi_mcp_server.sdes.base import SDE_TOOL_ANNOTATIONS, BaseSdeModel
 
 _SEARCH_URL_RE = re.compile(
     r"^https?://(?:www\.)?homedepot\.com/(?:s|b)/", re.IGNORECASE
@@ -30,7 +30,7 @@ class HomedepotSortBy(str, Enum):
     HIGHEST_RATING = "highest_rating"
 
 
-class HomedepotSearchParams(BaseSdeOutputParams):
+class HomedepotSearchParams(BaseSdeModel):
     search_term: Annotated[
         Optional[str],
         Field(
@@ -93,7 +93,7 @@ class HomedepotSearchParams(BaseSdeOutputParams):
         return self
 
 
-class HomedepotProductParams(BaseSdeOutputParams):
+class HomedepotProductParams(BaseSdeModel):
     item_id: Annotated[
         Optional[str],
         Field(
@@ -130,7 +130,7 @@ class HomedepotProductParams(BaseSdeOutputParams):
         return self
 
 
-class HomedepotReviewsParams(BaseSdeOutputParams):
+class HomedepotReviewsParams(BaseSdeModel):
     item_id: Annotated[
         Optional[str],
         Field(
@@ -204,12 +204,11 @@ def register_homedepot_tools(mcp: FastMCP) -> None:
 
         Args:
             params (HomedepotSearchParams): either search_term or url (one is
-                required), plus optional page, sort_by, min_price, max_price,
-                and output_format. With url, page, sort_by and the price
-                filters are ignored.
+                required), plus optional page, sort_by, min_price and max_price.
+                With url, page, sort_by and the price filters are ignored.
 
         Returns:
-            str: JSON (default) or CSV containing the structured search results.
+            str: JSON containing the structured search results.
 
         Raises:
             ToolError: If the API key is missing, the rate limit is exceeded, or
@@ -241,10 +240,10 @@ def register_homedepot_tools(mcp: FastMCP) -> None:
 
         Args:
             params (HomedepotProductParams): one of item_id, gtin or url (at
-                least one is required), plus optional output_format.
+                least one is required).
 
         Returns:
-            str: JSON (default) or CSV containing the structured product data.
+            str: JSON containing the structured product data.
 
         Raises:
             ToolError: If the API key is missing, the rate limit is exceeded, or
@@ -279,10 +278,10 @@ def register_homedepot_tools(mcp: FastMCP) -> None:
 
         Args:
             params (HomedepotReviewsParams): one of item_id, gtin or url (at
-                least one is required), plus optional page and output_format.
+                least one is required), plus optional page.
 
         Returns:
-            str: JSON (default) or CSV containing the structured reviews.
+            str: JSON containing the structured reviews.
 
         Raises:
             ToolError: If the API key is missing, the rate limit is exceeded, or

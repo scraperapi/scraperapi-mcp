@@ -6,7 +6,7 @@ import httpx
 from mcp.server.fastmcp.exceptions import ToolError
 
 from scraperapi_mcp_server.config import ApiKeyEnvVarNotSetError, settings
-from scraperapi_mcp_server.sdes.base import BaseSdeOutputParams, fetch_sde
+from scraperapi_mcp_server.sdes.base import BaseSdeModel, fetch_sde
 from scraperapi_mcp_server.utils.exceptions import ScraperAPIError
 from scraperapi_mcp_server.utils.rate_limiter import (
     RateLimiter,
@@ -36,7 +36,7 @@ def require_ready() -> None:
         raise ToolError(str(e)) from e
 
 
-async def run_sde(path: str, params: BaseSdeOutputParams) -> str:
+async def run_sde(path: str, params: BaseSdeModel) -> str:
     """Run a structured-data endpoint tool end to end.
 
     Applies the shared guard rails, calls the endpoint, and converts any
@@ -44,7 +44,7 @@ async def run_sde(path: str, params: BaseSdeOutputParams) -> str:
 
     Args:
         path: Endpoint path including the ``/structured`` prefix.
-        params: A populated :class:`BaseSdeOutputParams` subclass instance.
+        params: A populated :class:`BaseSdeModel` subclass instance.
 
     Returns:
         The raw response body (JSON or CSV) as text.

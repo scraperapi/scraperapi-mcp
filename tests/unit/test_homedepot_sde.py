@@ -14,7 +14,6 @@ class TestHomedepotSearchParams:
         params = HomedepotSearchParams(search_term="cordless drill")
         assert params.query_params() == {
             "search_term": "cordless drill",
-            "output_format": "json",
         }
 
     def test_all_fields_use_snake_case_wire_names(self):
@@ -24,7 +23,6 @@ class TestHomedepotSearchParams:
             sort_by=HomedepotSortBy.PRICE_LOW_TO_HIGH,
             min_price=50,
             max_price=200.5,
-            output_format="csv",
         )
         assert params.query_params() == {
             "search_term": "cordless drill",
@@ -32,7 +30,6 @@ class TestHomedepotSearchParams:
             "sort_by": "price_low_to_high",
             "min_price": 50,
             "max_price": 200.5,
-            "output_format": "csv",
         }
 
     @pytest.mark.parametrize(
@@ -72,7 +69,7 @@ class TestHomedepotSearchParams:
     )
     def test_url_accepts_search_and_browse_pages(self, url):
         params = HomedepotSearchParams(url=url)
-        assert params.query_params() == {"url": url, "output_format": "json"}
+        assert params.query_params() == {"url": url}
 
     @pytest.mark.parametrize(
         "url",
@@ -127,7 +124,7 @@ class TestHomedepotProductParams:
     )
     def test_each_identifier_alone_is_enough(self, arguments):
         params = HomedepotProductParams(**arguments)
-        assert params.query_params() == {**arguments, "output_format": "json"}
+        assert params.query_params() == arguments
 
     def test_several_identifiers_are_all_sent(self):
         arguments = {
@@ -135,8 +132,8 @@ class TestHomedepotProductParams:
             "gtin": "045242637720",
             "url": "https://www.homedepot.com/p/320326855",
         }
-        params = HomedepotProductParams(**arguments, output_format="csv")
-        assert params.query_params() == {**arguments, "output_format": "csv"}
+        params = HomedepotProductParams(**arguments)
+        assert params.query_params() == arguments
 
     def test_gtin_keeps_leading_zero(self):
         params = HomedepotProductParams(gtin="045242637720")
@@ -202,16 +199,13 @@ class TestHomedepotReviewsParams:
     )
     def test_each_identifier_alone_is_enough(self, arguments):
         params = HomedepotReviewsParams(**arguments)
-        assert params.query_params() == {**arguments, "output_format": "json"}
+        assert params.query_params() == arguments
 
     def test_item_id_with_page(self):
-        params = HomedepotReviewsParams(
-            item_id="320326855", page=3, output_format="csv"
-        )
+        params = HomedepotReviewsParams(item_id="320326855", page=3)
         assert params.query_params() == {
             "item_id": "320326855",
             "page": 3,
-            "output_format": "csv",
         }
 
     def test_requires_an_identifier(self):
@@ -313,7 +307,7 @@ class TestHomedepotToolDispatch:
         mock_run.assert_awaited_once()
         path_arg, params_arg = mock_run.call_args.args
         assert path_arg == expected_path
-        assert params_arg.query_params() == {**arguments, "output_format": "json"}
+        assert params_arg.query_params() == arguments
 
     @pytest.mark.asyncio
     async def test_search_without_input_is_a_tool_error(self, mocker):
@@ -366,3 +360,17 @@ class TestHomedepotToolListing:
         assert tool.annotations.readOnlyHint is True
         assert "When to use:" in tool.description
         assert "When NOT to use:" in tool.description
+
+
+@pytest.mark.parametrize(
+    "model, arguments",
+    [
+        (HomedepotSearchParams, {"search_term": "drill"}),
+        (HomedepotProductParams, {"item_id": "320326855"}),
+        (HomedepotReviewsParams, {"item_id": "320326855"}),
+    ],
+)
+def test_output_format_is_not_accepted(model, arguments):
+    # Home Depot endpoints return JSON only.
+    with pytest.raises(ValidationError):
+        model(**arguments, output_format="csv")
