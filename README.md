@@ -788,12 +788,6 @@ More [here](https://docs.cline.bot/mcp/adding-and-configuring-servers#editing-co
      docker run -e API_KEY=<YOUR_SCRAPERAPI_API_KEY> scraperapi-mcp-server
      ```
 
-### Debug
-
-```bash
-python3 -m scraperapi_mcp_server --debug
-```
-
 ### Testing
 
 This project uses [pytest](https://docs.pytest.org/en/stable/) for testing.

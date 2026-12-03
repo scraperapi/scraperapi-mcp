@@ -59,7 +59,6 @@ async def basic_scrape(
     for key, (value, formatter) in optional_params.items():
         if value is not None:
             payload[key] = formatter(value)
-            logging.debug(f"Added optional param: {key}={payload[key]}")
     try:
         logging.info(f"Sending request to {settings.API_URL}")
         async with httpx.AsyncClient(follow_redirects=True) as client:
