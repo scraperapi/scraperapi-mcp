@@ -4,6 +4,7 @@ import pytest
 from pydantic import Field, ValidationError
 
 from scraperapi_mcp_server.sdes.base import (
+    BaseSdeOutputParams,
     BaseSdeParams,
     SdeOutputFormat,
     fetch_sde,
@@ -18,6 +19,45 @@ class _ExampleParams(BaseSdeParams):
         Optional[str],
         Field(default=None, serialization_alias="s", description="Sort order"),
     ]
+
+
+class _SlimParams(BaseSdeOutputParams):
+    """A stand-in for a family that takes no tld / country_code."""
+
+    query: Annotated[str, Field(description="Search query")]
+    sources: Annotated[Optional[bool], Field(default=None, description="Flag")]
+
+
+class TestBaseSdeOutputParams:
+    def test_only_has_output_format(self):
+        assert set(BaseSdeOutputParams.model_fields) == {"output_format"}
+
+    def test_base_sde_params_extends_it(self):
+        assert issubclass(BaseSdeParams, BaseSdeOutputParams)
+        assert set(BaseSdeParams.model_fields) == {
+            "output_format",
+            "tld",
+            "country_code",
+        }
+
+    def test_query_params_defaults_and_serialization(self):
+        assert _SlimParams(query="x").query_params() == {
+            "query": "x",
+            "output_format": "json",
+        }
+        result = _SlimParams(
+            query="x", sources=True, output_format=SdeOutputFormat.CSV
+        ).query_params()
+        assert result["sources"] == "true"
+        assert result["output_format"] == "csv"
+
+    def test_whitespace_stripped(self):
+        assert _SlimParams(query="  x  ").query == "x"
+
+    @pytest.mark.parametrize("field", ["tld", "country_code", "bogus"])
+    def test_tld_and_country_code_rejected(self, field):
+        with pytest.raises(ValidationError):
+            _SlimParams(query="x", **{field: "us"})
 
 
 class TestQueryParams:

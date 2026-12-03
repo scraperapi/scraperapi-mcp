@@ -77,7 +77,7 @@ class EbayProductParams(BaseSdeParams):
     product_id: Annotated[
         str,
         Field(
-            description="The eBay item ID (the numeric ID in a listing URL, e.g. '123456789012'). Required.",
+            description="The eBay item ID: the 12-digit number in a listing URL (ebay.com/itm/<id>), e.g. '166619046796'. Required.",
         ),
     ]
 

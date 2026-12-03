@@ -61,7 +61,7 @@ class TestRequest:
         assert kwargs["json"] == {"start_url": "https://x.com"}
 
     @pytest.mark.asyncio
-    async def test_http_status_error_raises_scraperapi_error(self, mocker):
+    async def test_http_status_error_raises_scraperapi_error(self, mocker, caplog):
         error_response = mocker.Mock()
         error_response.status_code = 403
         error_response.text = "Forbidden"
@@ -74,6 +74,9 @@ class TestRequest:
 
         with pytest.raises(ScraperAPIError, match="HTTP error 403"):
             await http.get("https://api.scraperapi.com/structured/amazon/product")
+
+        # An upstream error status is an expected outcome: no traceback in the log.
+        assert all(record.exc_info is None for record in caplog.records)
 
     @pytest.mark.asyncio
     async def test_request_error_raises_scraperapi_error(self, mocker):

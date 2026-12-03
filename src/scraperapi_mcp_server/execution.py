@@ -1,12 +1,12 @@
 """Shared tool-execution plumbing for all ScraperAPI MCP tools."""
 
-from typing import Awaitable
+from typing import Any, Coroutine
 
 import httpx
 from mcp.server.fastmcp.exceptions import ToolError
 
 from scraperapi_mcp_server.config import ApiKeyEnvVarNotSetError, settings
-from scraperapi_mcp_server.sdes.base import BaseSdeParams, fetch_sde
+from scraperapi_mcp_server.sdes.base import BaseSdeModel, fetch_sde
 from scraperapi_mcp_server.utils.exceptions import ScraperAPIError
 from scraperapi_mcp_server.utils.rate_limiter import (
     RateLimiter,
@@ -36,7 +36,7 @@ def require_ready() -> None:
         raise ToolError(str(e)) from e
 
 
-async def run_sde(path: str, params: BaseSdeParams) -> str:
+async def run_sde(path: str, params: BaseSdeModel) -> str:
     """Run a structured-data endpoint tool end to end.
 
     Applies the shared guard rails, calls the endpoint, and converts any
@@ -44,7 +44,7 @@ async def run_sde(path: str, params: BaseSdeParams) -> str:
 
     Args:
         path: Endpoint path including the ``/structured`` prefix.
-        params: A populated :class:`BaseSdeParams` subclass instance.
+        params: A populated :class:`BaseSdeModel` subclass instance.
 
     Returns:
         The raw response body (JSON or CSV) as text.
@@ -56,7 +56,7 @@ async def run_sde(path: str, params: BaseSdeParams) -> str:
         raise ToolError(str(e)) from e
 
 
-async def run_request(response: Awaitable[httpx.Response]) -> str:
+async def run_request(response: Coroutine[Any, Any, httpx.Response]) -> str:
     """Run a raw HTTP tool call end to end.
 
     For tools that assemble their own request (e.g. the crawler, which POSTs a
@@ -70,7 +70,11 @@ async def run_request(response: Awaitable[httpx.Response]) -> str:
     Returns:
         The response body as text.
     """
-    require_ready()
+    try:
+        require_ready()
+    except ToolError:
+        response.close()  # else Python warns the request "was never awaited"
+        raise
     try:
         result = await response
         return result.text

@@ -1,13 +1,16 @@
 """ScraperAPI Crawler tools.
 
 The crawler is an asynchronous service on a separate host (``CRAWLER_URL``):
-submit a job and receive a job id immediately, then poll for status. These tools
-POST a JSON body (with ``api_key`` in the body, not the query string).
+submit a job and receive a job id immediately, then poll for status. Starting a
+job POSTs a JSON body with ``api_key`` in it; status and delete send ``api_key``
+as a query param.
 
 The server does NOT poll internally. ``crawler_job_start`` returns the job id and
 the caller polls ``crawler_job_status`` until the job is done. Per-page results
 are delivered to the optional ``callback_url`` webhook.
 """
+
+from urllib.parse import quote
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -107,7 +110,10 @@ def register_crawler_tools(mcp: FastMCP) -> None:
                 the request fails.
         """
         return await run_request(
-            http.get(f"{settings.CRAWLER_URL}/job/{params.job_id}/status")
+            http.get(
+                f"{settings.CRAWLER_URL}/job/{quote(params.job_id, safe='')}/status",
+                params={"api_key": settings.API_KEY},
+            )
         )
 
     @mcp.tool(name="crawler_job_delete", annotations=_DELETE_ANNOTATIONS)
@@ -135,5 +141,8 @@ def register_crawler_tools(mcp: FastMCP) -> None:
                 the request fails.
         """
         return await run_request(
-            http.delete(f"{settings.CRAWLER_URL}/job/{params.job_id}")
+            http.delete(
+                f"{settings.CRAWLER_URL}/job/{quote(params.job_id, safe='')}",
+                params={"api_key": settings.API_KEY},
+            )
         )

@@ -32,13 +32,13 @@ class TestWalmartParams:
         params = WalmartReviewParams(
             product_id="5029197970",
             page=1,
-            sort="recent",
+            sort="submission-desc",
             ratings="4,5",
             verified_purchase=True,
         )
         result = params.query_params()
         assert result["product_id"] == "5029197970"
-        assert result["sort"] == "recent"
+        assert result["sort"] == "submission-desc"
         assert result["ratings"] == "4,5"
         assert result["verified_purchase"] == "true"
 

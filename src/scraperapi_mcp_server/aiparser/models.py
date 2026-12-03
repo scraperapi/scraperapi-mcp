@@ -77,11 +77,15 @@ class ParserField(BaseModel):
     ]
     type: Annotated[
         Optional[FieldType],
-        Field(default=None, description="Expected type: 'string', 'number', or 'array'."),
+        Field(
+            default=None, description="Expected type: 'string', 'number', or 'array'."
+        ),
     ]
     selector: Annotated[
         Optional[str],
-        Field(default=None, description="Optional CSS/XPath selector hint for the field."),
+        Field(
+            default=None, description="Optional CSS/XPath selector hint for the field."
+        ),
     ]
 
 
@@ -133,7 +137,9 @@ class AiParserGetParams(BaseModel):
     version: Annotated[
         Optional[int],
         Field(
-            default=None, ge=0, description="Specific parser version. Defaults to the latest."
+            default=None,
+            ge=0,
+            description="Specific parser version. Defaults to the latest.",
         ),
     ]
 
@@ -148,7 +154,16 @@ class AiParseParams(BaseModel):
     version: Annotated[
         Optional[int],
         Field(
-            default=None, ge=0, description="Specific parser version. Defaults to the latest."
+            default=None,
+            ge=0,
+            description="Specific parser version. Defaults to the latest.",
+        ),
+    ]
+    scraper_params: Annotated[
+        Optional[ParserScraperParams],
+        Field(
+            default=None,
+            description="Optional ScraperAPI fetch options applied when scraping the target page (e.g. render, country_code). Needed for dynamic or geo-restricted pages.",
         ),
     ]
 

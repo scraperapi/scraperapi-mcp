@@ -1,3 +1,5 @@
+import base64
+
 import pytest
 from mcp.server.fastmcp import Image
 from mcp.server.fastmcp.exceptions import ToolError
@@ -44,6 +46,41 @@ class TestMCPServer:
 
         assert isinstance(result, Image)
         mock_basic_scrape.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_scrape_returns_image_through_mcp(self, mocker):
+        """Goes through FastMCP, which validates/converts the tool's return value."""
+        fake_image_bytes = b"\x89PNG\r\n\x1a\nfake-image-data"
+        mocker.patch(
+            "scraperapi_mcp_server.scrape.scrape.basic_scrape",
+            new_callable=mocker.AsyncMock,
+            return_value=ScrapeResult(
+                image_data=fake_image_bytes, mime_type="image/png"
+            ),
+        )
+
+        content = await mcp.call_tool(
+            "scrape", {"params": {"url": "https://example.com/photo.png"}}
+        )
+
+        assert len(content) == 1
+        assert content[0].type == "image"
+        assert content[0].mimeType == "image/png"
+        assert base64.b64decode(content[0].data) == fake_image_bytes
+
+    @pytest.mark.asyncio
+    async def test_scrape_returns_text_through_mcp(self, mocker):
+        mocker.patch(
+            "scraperapi_mcp_server.scrape.scrape.basic_scrape",
+            new_callable=mocker.AsyncMock,
+            return_value=ScrapeResult(text="Test content"),
+        )
+
+        content = await mcp.call_tool(
+            "scrape", {"params": {"url": "https://example.com"}}
+        )
+
+        assert [(c.type, c.text) for c in content] == [("text", "Test content")]
 
     @pytest.mark.asyncio
     async def test_scrape_tool_with_all_params(self, mocker):

@@ -26,11 +26,11 @@ class SdeOutputFormat(str, Enum):
     CSV = "csv"
 
 
-class BaseSdeParams(BaseModel):
-    """Optional parameters common to (nearly) all structured-data endpoints.
+class BaseSdeModel(BaseModel):
+    """Config and query serialization shared by every SDE params model.
 
-    Family models subclass this and add their required input (e.g. ``asin``,
-    ``query``, ``url``) plus any family-specific optional params.
+    Subclass this directly only for endpoints that return JSON only. Unknown
+    arguments are rejected (``extra="forbid"``).
     """
 
     model_config = ConfigDict(
@@ -40,6 +40,25 @@ class BaseSdeParams(BaseModel):
         populate_by_name=True,
     )
 
+    def query_params(self) -> dict[str, Any]:
+        """Serialize the set fields to a query dict for the ScraperAPI request.
+
+        Unset (``None``) fields are omitted, enum values are unwrapped to their
+        underlying string, booleans are rendered as the lowercase ``"true"`` /
+        ``"false"`` the API expects, and fields are emitted under their
+        serialization alias when one is defined.
+        """
+        data = self.model_dump(by_alias=True, exclude_none=True)
+        return {key: _serialize_value(value) for key, value in data.items()}
+
+
+class BaseSdeOutputParams(BaseSdeModel):
+    """Adds ``output_format`` for endpoints that can also return CSV.
+
+    Subclass this directly for endpoints that take no ``tld`` /
+    ``country_code``.
+    """
+
     output_format: Annotated[
         SdeOutputFormat,
         Field(
@@ -47,6 +66,16 @@ class BaseSdeParams(BaseModel):
             description="Response format for the structured data. 'json' (default) returns a parsed JSON object; 'csv' returns comma-separated rows. No other formats are supported by structured-data endpoints.",
         ),
     ]
+
+
+class BaseSdeParams(BaseSdeOutputParams):
+    """Optional parameters common to most structured-data endpoints.
+
+    Adds ``tld`` and ``country_code`` on top of :class:`BaseSdeOutputParams`.
+    Family models subclass this and add their required input (e.g. ``asin``,
+    ``query``, ``url``) plus any family-specific optional params.
+    """
+
     tld: Annotated[
         Optional[str],
         Field(
@@ -62,17 +91,6 @@ class BaseSdeParams(BaseModel):
         ),
     ]
 
-    def query_params(self) -> dict[str, Any]:
-        """Serialize the set fields to a query dict for the ScraperAPI request.
-
-        Unset (``None``) fields are omitted, enum values are unwrapped to their
-        underlying string, booleans are rendered as the lowercase ``"true"`` /
-        ``"false"`` the API expects, and fields are emitted under their
-        serialization alias when one is defined.
-        """
-        data = self.model_dump(by_alias=True, exclude_none=True)
-        return {key: _serialize_value(value) for key, value in data.items()}
-
 
 def _serialize_value(value: Any) -> Any:
     """Coerce a single value into its ScraperAPI query-string representation."""
@@ -83,13 +101,13 @@ def _serialize_value(value: Any) -> Any:
     return value
 
 
-async def fetch_sde(path: str, params: BaseSdeParams) -> str:
+async def fetch_sde(path: str, params: BaseSdeModel) -> str:
     """Call a structured-data endpoint and return the raw response body.
 
     Args:
         path: The endpoint path including the ``/structured`` prefix, e.g.
             ``"/structured/amazon/product"``.
-        params: A populated :class:`BaseSdeParams` subclass instance.
+        params: A populated :class:`BaseSdeModel` subclass instance.
 
     Returns:
         The response body as text — a JSON string by default, or CSV when

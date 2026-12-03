@@ -59,7 +59,6 @@ async def basic_scrape(
     for key, (value, formatter) in optional_params.items():
         if value is not None:
             payload[key] = formatter(value)
-            logging.debug(f"Added optional param: {key}={payload[key]}")
     try:
         logging.info(f"Sending request to {settings.API_URL}")
         async with httpx.AsyncClient(follow_redirects=True) as client:
@@ -105,7 +104,10 @@ async def basic_scrape(
             f"{k}={v}" for k, v in payload.items() if k != "api_key"
         )
         error_message = f"HTTP error {status_code} when scraping '{url}'. Parameters used: {param_summary}"
-        logging.exception(f"basic_scrape: {error_message}")
+        body_preview = (e.response.text or "").strip()[:500]
+        if body_preview:
+            error_message += f". Response: {body_preview}"
+        logging.error(f"basic_scrape: {error_message}")
         raise ScrapeError(error_message) from e
     except httpx.RequestError as e:
         error_message = f"Connection error when scraping '{url}': {e}"
@@ -125,7 +127,7 @@ _SCRAPE_ANNOTATIONS = ToolAnnotations(
 )
 
 
-async def scrape_tool(params: Scrape) -> str:
+async def scrape_tool(params: Scrape) -> str | Image:
     """Scrape a web page or image from any URL using the ScraperAPI services, bypassing anti-bot protections.
 
     Use this tool to retrieve the content of a web page or download an image from a given URL. It handles CAPTCHAs, IP blocks, and rate limits automatically via ScraperAPI's proxy infrastructure.
@@ -194,4 +196,8 @@ async def scrape_tool(params: Scrape) -> str:
 
 def register_scrape_tool(mcp: FastMCP) -> None:
     """Register the scrape tool on the given MCP server."""
-    mcp.tool(name="scrape", annotations=_SCRAPE_ANNOTATIONS)(scrape_tool)
+    # structured_output=False: an output schema can't describe Image, and a
+    # str-only schema rejects image results.
+    mcp.tool(name="scrape", annotations=_SCRAPE_ANNOTATIONS, structured_output=False)(
+        scrape_tool
+    )

@@ -134,7 +134,9 @@ def register_aiparser_tools(mcp: FastMCP) -> None:
 
         Scrapes the given URL and applies the parser, returning the extracted data
         as structured JSON keyed by the parser's fields. The parser must already be
-        'FINISHED' (see 'ai_parser_create' / 'ai_parser_get_details'). Costs 1 credit per call.
+        'FINISHED' (see 'ai_parser_create' / 'ai_parser_get_details'). Parsing uses
+        standard scraping credits (1 for a plain fetch; more if scraper_params enable
+        render/premium/etc.).
 
         When to use:
         - Extracting structured data from a page using a FINISHED parser
@@ -145,7 +147,8 @@ def register_aiparser_tools(mcp: FastMCP) -> None:
         - A one-off fetch (use 'scrape') or a supported marketplace/SERP (use the SDE)
 
         Args:
-            params (AiParseParams): parser_id and url are required; optional version.
+            params (AiParseParams): parser_id and url are required; optional version
+                and scraper_params (fetch options for dynamic/geo-restricted pages).
 
         Returns:
             str: JSON of the form {"parser": ..., "version": ..., "result": {...}}.
@@ -155,11 +158,13 @@ def register_aiparser_tools(mcp: FastMCP) -> None:
                 the request fails.
         """
         path = _parser_path("parse", params.parser_id, params.version)
-        return await run_request(
-            http.get(
-                f"{settings.AIPARSER_URL}{path}",
-                params={"api_key": settings.API_KEY, "url": params.url},
+        query = {"api_key": settings.API_KEY, "url": params.url}
+        if params.scraper_params is not None:
+            query.update(
+                params.scraper_params.model_dump(mode="json", exclude_none=True)
             )
+        return await run_request(
+            http.get(f"{settings.AIPARSER_URL}{path}", params=query)
         )
 
     @mcp.tool(name="ai_parser_list", annotations=_READ_ANNOTATIONS)
@@ -248,4 +253,6 @@ def register_aiparser_tools(mcp: FastMCP) -> None:
             mode="json", exclude_none=True, exclude={"parser_id", "version"}
         )
         body["api_key"] = settings.API_KEY
-        return await run_request(http.patch(f"{settings.AIPARSER_URL}{path}", json=body))
+        return await run_request(
+            http.patch(f"{settings.AIPARSER_URL}{path}", json=body)
+        )

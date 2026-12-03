@@ -12,13 +12,8 @@ except PackageNotFoundError:  # running from source without an install
 
 def main():
     """ScraperAPI MCP server main module."""
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(message)s",
-    )
     logging.info("Starting ScraperAPI MCP server main module.")
     try:
-        logging.debug("Running ScraperAPI MCP server...")
         mcp.run()
     except Exception as e:
         logging.exception(

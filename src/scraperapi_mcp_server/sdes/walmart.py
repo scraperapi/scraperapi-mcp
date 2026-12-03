@@ -60,7 +60,7 @@ class WalmartReviewParams(BaseSdeParams):
         Optional[str],
         Field(
             default=None,
-            description="Sort order for the reviews, e.g. 'helpful' or 'recent'.",
+            description="Sort order for the reviews: 'relevancy', 'helpful', 'submission-desc', 'submission-asc', 'rating-desc' or 'rating-asc'.",
         ),
     ]
     ratings: Annotated[
