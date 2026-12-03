@@ -1,6 +1,6 @@
 """Shared tool-execution plumbing for all ScraperAPI MCP tools."""
 
-from typing import Awaitable
+from typing import Any, Coroutine
 
 import httpx
 from mcp.server.fastmcp.exceptions import ToolError
@@ -56,7 +56,7 @@ async def run_sde(path: str, params: BaseSdeOutputParams) -> str:
         raise ToolError(str(e)) from e
 
 
-async def run_request(response: Awaitable[httpx.Response]) -> str:
+async def run_request(response: Coroutine[Any, Any, httpx.Response]) -> str:
     """Run a raw HTTP tool call end to end.
 
     For tools that assemble their own request (e.g. the crawler, which POSTs a
@@ -70,7 +70,11 @@ async def run_request(response: Awaitable[httpx.Response]) -> str:
     Returns:
         The response body as text.
     """
-    require_ready()
+    try:
+        require_ready()
+    except ToolError:
+        response.close()  # else Python warns the request "was never awaited"
+        raise
     try:
         result = await response
         return result.text

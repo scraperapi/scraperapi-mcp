@@ -104,7 +104,10 @@ async def basic_scrape(
             f"{k}={v}" for k, v in payload.items() if k != "api_key"
         )
         error_message = f"HTTP error {status_code} when scraping '{url}'. Parameters used: {param_summary}"
-        logging.exception(f"basic_scrape: {error_message}")
+        body_preview = (e.response.text or "").strip()[:500]
+        if body_preview:
+            error_message += f". Response: {body_preview}"
+        logging.error(f"basic_scrape: {error_message}")
         raise ScrapeError(error_message) from e
     except httpx.RequestError as e:
         error_message = f"Connection error when scraping '{url}': {e}"

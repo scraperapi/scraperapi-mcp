@@ -360,3 +360,18 @@ class TestBasicScrape:
 
         with pytest.raises(ScrapeError, match="Connection error"):
             await basic_scrape("https://example.com")
+
+    @pytest.mark.asyncio
+    async def test_basic_scrape_http_error_includes_response_body(self, mocker, caplog):
+        _mock_settings(mocker)
+        error_response = mocker.Mock(status_code=403, text="  Out of credits  ")
+        mock_response = mocker.Mock()
+        mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
+            "boom", request=mocker.Mock(), response=error_response
+        )
+        _mock_httpx_client(mocker, mock_response)
+
+        with pytest.raises(ScrapeError, match="Response: Out of credits$"):
+            await basic_scrape("https://example.com")
+
+        assert all(record.exc_info is None for record in caplog.records)

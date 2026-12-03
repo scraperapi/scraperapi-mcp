@@ -57,7 +57,7 @@ async def request(
         error_message = f"HTTP error {status_code} from {url}." + (
             f" Response: {body_preview}" if body_preview else ""
         )
-        logging.exception(f"http.request: {error_message}")
+        logging.error(f"http.request: {error_message}")
         raise ScraperAPIError(error_message) from e
     except httpx.RequestError as e:
         error_message = f"Connection error contacting {url}: {e}"
