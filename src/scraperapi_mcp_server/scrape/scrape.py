@@ -124,7 +124,7 @@ _SCRAPE_ANNOTATIONS = ToolAnnotations(
 )
 
 
-async def scrape_tool(params: Scrape) -> str:
+async def scrape_tool(params: Scrape) -> str | Image:
     """Scrape a web page or image from any URL using the ScraperAPI services, bypassing anti-bot protections.
 
     Use this tool to retrieve the content of a web page or download an image from a given URL. It handles CAPTCHAs, IP blocks, and rate limits automatically via ScraperAPI's proxy infrastructure.
@@ -193,4 +193,8 @@ async def scrape_tool(params: Scrape) -> str:
 
 def register_scrape_tool(mcp: FastMCP) -> None:
     """Register the scrape tool on the given MCP server."""
-    mcp.tool(name="scrape", annotations=_SCRAPE_ANNOTATIONS)(scrape_tool)
+    # structured_output=False: an output schema can't describe Image, and a
+    # str-only schema rejects image results.
+    mcp.tool(
+        name="scrape", annotations=_SCRAPE_ANNOTATIONS, structured_output=False
+    )(scrape_tool)
