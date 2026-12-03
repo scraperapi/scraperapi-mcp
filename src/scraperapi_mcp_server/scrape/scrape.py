@@ -198,6 +198,6 @@ def register_scrape_tool(mcp: FastMCP) -> None:
     """Register the scrape tool on the given MCP server."""
     # structured_output=False: an output schema can't describe Image, and a
     # str-only schema rejects image results.
-    mcp.tool(
-        name="scrape", annotations=_SCRAPE_ANNOTATIONS, structured_output=False
-    )(scrape_tool)
+    mcp.tool(name="scrape", annotations=_SCRAPE_ANNOTATIONS, structured_output=False)(
+        scrape_tool
+    )
