@@ -199,37 +199,33 @@ class TestPerplexitySearchParams:
 
 class TestAiToolDispatch:
     @pytest.mark.parametrize(
-        "tool_name,arguments,expected_path,expected_timeout",
+        "tool_name,arguments,expected_path",
         [
             (
                 "google_ai_mode",
                 {"query": "best cordless drill"},
                 "/structured/google/aimode",
-                190,
             ),
             (
                 "google_gemini",
                 {"query": "best cordless drill"},
                 "/structured/google/gemini",
-                190,
             ),
             (
                 "chatgpt_search",
                 {"query": "best cordless drill"},
                 "/structured/chatgpt/search",
-                190,
             ),
             (
                 "perplexity_search",
                 {"query": "best cordless drill"},
                 "/structured/perplexity/search",
-                130,
             ),
         ],
     )
     @pytest.mark.asyncio
-    async def test_tool_routes_to_endpoint_with_timeout(
-        self, mocker, tool_name, arguments, expected_path, expected_timeout
+    async def test_tool_routes_to_endpoint(
+        self, mocker, tool_name, arguments, expected_path
     ):
         mock_run = mocker.patch(
             "scraperapi_mcp_server.sdes.ai.run_sde",
@@ -244,21 +240,6 @@ class TestAiToolDispatch:
         path_arg, params_arg = mock_run.call_args.args
         assert path_arg == expected_path
         assert params_arg.query_params() == {**arguments, "output_format": "json"}
-        assert mock_run.call_args.kwargs == {"timeout": expected_timeout}
-
-    @pytest.mark.asyncio
-    async def test_timeout_reaches_http_get(self, mocker):
-        mock_get = mocker.patch(
-            "scraperapi_mcp_server.sdes.base.http.get",
-            new_callable=mocker.AsyncMock,
-            return_value=mocker.Mock(text='{"ok": true}'),
-        )
-        from scraperapi_mcp_server.server import mcp
-
-        await mcp.call_tool("google_ai_mode", {"params": {"query": "x"}})
-
-        assert mock_get.call_args.args[0].endswith("/structured/google/aimode")
-        assert mock_get.call_args.kwargs["timeout"] == 190
 
     @pytest.mark.asyncio
     async def test_ai_mode_without_input_is_a_tool_error(self, mocker):

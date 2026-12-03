@@ -679,7 +679,7 @@ Configure the server through environment variables. Only `API_KEY` is required.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `API_KEY` | — | **Required.** Your ScraperAPI API key. |
-| `API_TIMEOUT_SECONDS` | `70` | Per-request timeout, in seconds. |
+| `API_TIMEOUT_SECONDS` | `200` | Per-request timeout, in seconds. |
 | `RATE_LIMIT_MAX_CALLS` | `10` | Maximum tool calls allowed per rate-limit window. |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Length of the rate-limit window, in seconds. |
 | `IMAGE_SIZE_LIMIT_BYTES` | `700000` | Maximum size of an image the `scrape` tool returns inline. |

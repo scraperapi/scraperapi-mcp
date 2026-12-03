@@ -21,9 +21,6 @@ from scraperapi_mcp_server.sdes.base import (
 BETA_TITLE_SUFFIX = " (Beta)"
 BETA_NOTICE = "Beta: success rate and response time can vary; retry failed requests."
 
-_TIMEOUT_SECONDS = 190
-_PERPLEXITY_TIMEOUT_SECONDS = 130
-
 _AI_MODE_URL_RE = re.compile(
     r"^https?://(?:www\.)?google\.[^?#]+\?(?:[^#]*&)?udm=50(?:&|#|$)"
 )
@@ -179,9 +176,7 @@ def register_ai_tools(mcp: FastMCP) -> None:
             ToolError: If the API key is missing, the rate limit is exceeded, or
                 the request fails.
         """
-        return await run_sde(
-            "/structured/google/aimode", params, timeout=_TIMEOUT_SECONDS
-        )
+        return await run_sde("/structured/google/aimode", params)
 
     @_beta_tool(mcp, name="google_gemini", title="Google Gemini")
     async def google_gemini(params: GoogleGeminiParams) -> str:
@@ -210,9 +205,7 @@ def register_ai_tools(mcp: FastMCP) -> None:
             ToolError: If the API key is missing, the rate limit is exceeded, or
                 the request fails.
         """
-        return await run_sde(
-            "/structured/google/gemini", params, timeout=_TIMEOUT_SECONDS
-        )
+        return await run_sde("/structured/google/gemini", params)
 
     @_beta_tool(mcp, name="chatgpt_search", title="ChatGPT Search")
     async def chatgpt_search(params: ChatgptSearchParams) -> str:
@@ -242,9 +235,7 @@ def register_ai_tools(mcp: FastMCP) -> None:
             ToolError: If the API key is missing, the rate limit is exceeded, or
                 the request fails.
         """
-        return await run_sde(
-            "/structured/chatgpt/search", params, timeout=_TIMEOUT_SECONDS
-        )
+        return await run_sde("/structured/chatgpt/search", params)
 
     @_beta_tool(mcp, name="perplexity_search", title="Perplexity Search")
     async def perplexity_search(params: PerplexitySearchParams) -> str:
@@ -273,8 +264,4 @@ def register_ai_tools(mcp: FastMCP) -> None:
             ToolError: If the API key is missing, the rate limit is exceeded, or
                 the request fails.
         """
-        return await run_sde(
-            "/structured/perplexity/search",
-            params,
-            timeout=_PERPLEXITY_TIMEOUT_SECONDS,
-        )
+        return await run_sde("/structured/perplexity/search", params)

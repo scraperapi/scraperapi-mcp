@@ -36,11 +36,7 @@ def require_ready() -> None:
         raise ToolError(str(e)) from e
 
 
-async def run_sde(
-    path: str,
-    params: BaseSdeOutputParams,
-    timeout: float | None = None,
-) -> str:
+async def run_sde(path: str, params: BaseSdeOutputParams) -> str:
     """Run a structured-data endpoint tool end to end.
 
     Applies the shared guard rails, calls the endpoint, and converts any
@@ -49,15 +45,13 @@ async def run_sde(
     Args:
         path: Endpoint path including the ``/structured`` prefix.
         params: A populated :class:`BaseSdeOutputParams` subclass instance.
-        timeout: Request timeout in seconds. ``None`` (default) uses
-            ``settings.API_TIMEOUT_SECONDS``.
 
     Returns:
         The raw response body (JSON or CSV) as text.
     """
     require_ready()
     try:
-        return await fetch_sde(path, params, timeout=timeout)
+        return await fetch_sde(path, params)
     except ScraperAPIError as e:
         raise ToolError(str(e)) from e
 

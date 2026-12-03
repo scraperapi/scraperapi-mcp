@@ -3,7 +3,6 @@ from typing import Annotated, Optional
 import pytest
 from pydantic import Field, ValidationError
 
-from scraperapi_mcp_server.execution import run_sde
 from scraperapi_mcp_server.sdes.base import (
     BaseSdeOutputParams,
     BaseSdeParams,
@@ -122,54 +121,3 @@ class TestFetchSde:
             "api_key": "test_api_key",
             "scraper_sdk": "mcp-server",
         }
-
-    @pytest.mark.asyncio
-    async def test_default_timeout_is_none(self, mocker):
-        mock_get = mocker.patch(
-            "scraperapi_mcp_server.sdes.base.http.get",
-            new_callable=mocker.AsyncMock,
-            return_value=mocker.Mock(text="{}"),
-        )
-
-        await fetch_sde("/structured/amazon/search", _ExampleParams(query="x"))
-
-        assert mock_get.call_args.kwargs["timeout"] is None
-
-    @pytest.mark.asyncio
-    async def test_timeout_reaches_http_get(self, mocker):
-        mock_get = mocker.patch(
-            "scraperapi_mcp_server.sdes.base.http.get",
-            new_callable=mocker.AsyncMock,
-            return_value=mocker.Mock(text="{}"),
-        )
-
-        await fetch_sde("/structured/x/y", _SlimParams(query="x"), timeout=120)
-
-        assert mock_get.call_args.kwargs["timeout"] == 120
-
-
-class TestRunSdeTimeout:
-    @pytest.mark.asyncio
-    async def test_timeout_passed_through_to_http_get(self, mocker):
-        mock_get = mocker.patch(
-            "scraperapi_mcp_server.sdes.base.http.get",
-            new_callable=mocker.AsyncMock,
-            return_value=mocker.Mock(text='{"ok": true}'),
-        )
-
-        result = await run_sde("/structured/x/y", _SlimParams(query="x"), timeout=90)
-
-        assert result == '{"ok": true}'
-        assert mock_get.call_args.kwargs["timeout"] == 90
-
-    @pytest.mark.asyncio
-    async def test_no_timeout_by_default(self, mocker):
-        mock_get = mocker.patch(
-            "scraperapi_mcp_server.sdes.base.http.get",
-            new_callable=mocker.AsyncMock,
-            return_value=mocker.Mock(text="{}"),
-        )
-
-        await run_sde("/structured/x/y", _SlimParams(query="x"))
-
-        assert mock_get.call_args.kwargs["timeout"] is None

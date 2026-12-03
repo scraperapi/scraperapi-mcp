@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     CRAWLER_URL: str = "https://crawler.scraperapi.com"
     AIPARSER_URL: str = "https://aiparser.scraperapi.com"
     SCRAPER_SDK: str = "mcp-server"
-    API_TIMEOUT_SECONDS: int = 70
+    API_TIMEOUT_SECONDS: int = 200
     RATE_LIMIT_MAX_CALLS: int = 10
     RATE_LIMIT_WINDOW_SECONDS: float = 60.0
     IMAGE_SIZE_LIMIT_BYTES: int = (

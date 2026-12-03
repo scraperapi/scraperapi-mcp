@@ -314,7 +314,6 @@ class TestHomedepotToolDispatch:
         path_arg, params_arg = mock_run.call_args.args
         assert path_arg == expected_path
         assert params_arg.query_params() == {**arguments, "output_format": "json"}
-        assert "timeout" not in mock_run.call_args.kwargs
 
     @pytest.mark.asyncio
     async def test_search_without_input_is_a_tool_error(self, mocker):

@@ -93,19 +93,13 @@ def _serialize_value(value: Any) -> Any:
     return value
 
 
-async def fetch_sde(
-    path: str,
-    params: BaseSdeOutputParams,
-    timeout: float | None = None,
-) -> str:
+async def fetch_sde(path: str, params: BaseSdeOutputParams) -> str:
     """Call a structured-data endpoint and return the raw response body.
 
     Args:
         path: The endpoint path including the ``/structured`` prefix, e.g.
             ``"/structured/amazon/product"``.
         params: A populated :class:`BaseSdeOutputParams` subclass instance.
-        timeout: Request timeout in seconds. ``None`` (default) uses
-            ``settings.API_TIMEOUT_SECONDS``.
 
     Returns:
         The response body as text — a JSON string by default, or CSV when
@@ -118,5 +112,5 @@ async def fetch_sde(
     query["api_key"] = settings.API_KEY
     query["scraper_sdk"] = settings.SCRAPER_SDK
     url = f"{settings.API_URL}{path}"
-    response = await http.get(url, params=query, timeout=timeout)
+    response = await http.get(url, params=query)
     return response.text
