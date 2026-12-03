@@ -328,7 +328,7 @@ Structured Data Endpoints (SDEs) return pre-parsed JSON (or CSV) instead of raw 
 |-----------|------|-------------|----------|
 | `product_id` | string | Walmart product ID | Yes |
 | `page` | integer | 1-based results page number | No |
-| `sort` | string | Sort order (e.g. `helpful`, `recent`) | No |
+| `sort` | string | Sort order: `relevancy`, `helpful`, `submission-desc`, `submission-asc`, `rating-desc` or `rating-asc` | No |
 | `ratings` | string | Comma-separated star ratings to filter by (e.g. `4,5`) | No |
 | `verified_purchase` | boolean | Include only reviews with a "Verified Purchase" badge (default: `false`) | No |
 | `output_format` | string | `json` (default) or `csv` | No |

@@ -31,8 +31,8 @@ class TestEbayParams:
         assert result["sort_by"] == "price_lowest"
 
     def test_product_id_wire_name(self):
-        params = EbayProductParams(product_id="123456789012")
-        assert params.query_params()["product_id"] == "123456789012"
+        params = EbayProductParams(product_id="166619046796")
+        assert params.query_params()["product_id"] == "166619046796"
 
     def test_page_must_be_positive(self):
         with pytest.raises(ValidationError):
@@ -46,7 +46,7 @@ class TestEbayToolDispatch:
             ("ebay_search", {"query": "camera"}, "/structured/ebay/search"),
             (
                 "ebay_product",
-                {"product_id": "123456789012"},
+                {"product_id": "166619046796"},
                 "/structured/ebay/product",
             ),
         ],

@@ -112,7 +112,8 @@ def register_redfin_tools(mcp: FastMCP) -> None:
 
         Returns a structured list of properties — address, price, beds/baths,
         square footage, URL — from a Redfin search-results page (with its filters
-        encoded in the URL).
+        encoded in the URL). Returns the listings on that one results page; there
+        is no pagination.
 
         When to use:
         - Collecting listings for an area or filter set from a Redfin search URL
