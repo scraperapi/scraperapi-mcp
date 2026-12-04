@@ -2,7 +2,7 @@
 
 The ScraperAPI MCP server enables LLM clients to retrieve and process web scraping requests using the ScraperAPI services.
 
-This is the self-hosted (local) server. A [hosted (remote) version](https://docs.scraperapi.com/integrations/llm-integrations/mcp-server/hosted-remote) is also available.
+This is the self-hosted (local) server. A [hosted (remote) version](https://docs.scraperapi.com/integrations/llm-integrations/mcp-server) is also available.
 
 <div align="center">
 
